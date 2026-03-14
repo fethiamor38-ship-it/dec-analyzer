@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEC Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bd:#0a1628;--bm:#1e4daa;--bb:#2563eb;--bg:#60a5fa;--bp:#93c5fd;--ac:#38bdf8;--ac2:#06b6d4;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;--tp:#f0f6ff;--ts:#94b8d9;--tm:#4a6fa5;--cb:rgba(13,31,60,0.85);--cbr:rgba(37,99,235,0.2);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Poppins',sans-serif;background:var(--bd);color:var(--tp);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(37,99,235,0.13) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(6,182,212,0.09) 0%,transparent 60%);pointer-events:none;z-index:0;}
+.wrap{max-width:860px;margin:0 auto;padding:40px 20px 80px;position:relative;z-index:1;}
+.gate{background:var(--cb);border:1px solid var(--cbr);border-radius:24px;padding:48px 36px;text-align:center;max-width:520px;margin:80px auto;backdrop-filter:blur(20px);}
+.logo-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(37,99,235,0.15);border:1px solid rgba(37,99,235,0.3);border-radius:50px;padding:7px 18px;margin-bottom:22px;font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--bg);}
+.logo-dot{width:6px;height:6px;background:var(--ac);border-radius:50%;animation:pulse 2s infinite;}
+.gate h2{font-size:24px;font-weight:700;margin-bottom:8px;background:linear-gradient(135deg,#fff,var(--bp));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.gate-desc{font-size:14px;color:var(--ts);margin-bottom:24px;line-height:1.6;}
+.finput{width:100%;background:rgba(10,22,40,0.85);border:2px solid rgba(37,99,235,0.3);border-radius:12px;padding:13px 16px;font-family:'Poppins',sans-serif;font-size:14px;color:var(--tp);outline:none;transition:border 0.3s;display:block;}
+.finput:focus{border-color:var(--bb);box-shadow:0 0 0 3px rgba(37,99,235,0.1);}
+.finput::placeholder{color:var(--tm);}
+select.finput{cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath fill='%234a6fa5' d='M5 7L0 0h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-color:rgba(10,22,40,0.85);padding-right:34px;}
+textarea.finput{resize:vertical;min-height:75px;}
+.mbtn{width:100%;padding:14px;background:linear-gradient(135deg,var(--bm),var(--bb),var(--ac2));border:none;border-radius:12px;font-family:'Poppins',sans-serif;font-size:15px;font-weight:700;color:#fff;cursor:pointer;transition:all 0.25s;margin-top:12px;}
+.mbtn:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(37,99,235,0.4);}
+.err-msg{color:var(--err);font-size:12px;margin-top:8px;display:none;}
+.note{font-size:11px;color:var(--tm);margin-top:10px;line-height:1.5;}
+.hdr{text-align:center;margin-bottom:40px;}
+.hdr h1{font-size:clamp(24px,4vw,38px);font-weight:800;line-height:1.15;margin-bottom:8px;background:linear-gradient(135deg,#fff 0%,var(--bp) 50%,var(--ac) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hdr p{font-size:14px;color:var(--ts);font-weight:300;max-width:440px;margin:0 auto;line-height:1.6;}
+.card{background:var(--cb);border:1px solid var(--cbr);border-radius:18px;padding:26px;margin-bottom:14px;backdrop-filter:blur(20px);transition:border-color 0.25s;}
+.card:hover{border-color:rgba(37,99,235,0.36);}
+.ch{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+.sn{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--bm),var(--bb));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+.ct{font-size:15px;font-weight:600;color:var(--tp);}
+.cd{font-size:12px;color:var(--ts);font-weight:300;margin-top:2px;}
+.ba{display:inline-flex;align-items:center;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;color:var(--ok);margin-left:auto;flex-shrink:0;}
+.bm2{display:inline-flex;align-items:center;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;color:var(--warn);margin-left:auto;flex-shrink:0;}
+.bs{display:inline-flex;align-items:center;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.25);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;color:var(--ac);margin-left:auto;flex-shrink:0;}
+.guide{background:rgba(37,99,235,0.07);border-left:3px solid var(--bb);border-radius:0 10px 10px 0;padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--ts);line-height:1.7;}
+.guide strong{color:var(--bg);font-weight:600;}
+.guide code{background:rgba(37,99,235,0.15);border-radius:4px;padding:1px 5px;font-family:monospace;font-size:11px;color:var(--ac);}
+.flbl{font-size:13px;font-weight:500;color:var(--ts);margin:14px 0 7px;display:block;}
+.sg{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;}
+.sb{flex:1;min-width:95px;padding:9px 9px;border-radius:10px;border:2px solid rgba(255,255,255,0.08);cursor:pointer;font-family:'Poppins',sans-serif;font-size:12px;font-weight:500;transition:all 0.18s;text-align:center;background:rgba(10,22,40,0.6);color:var(--ts);}
+.sb:hover{border-color:rgba(37,99,235,0.4);color:var(--tp);}
+.sg-g{background:rgba(16,185,129,0.15)!important;border-color:var(--ok)!important;color:var(--ok)!important;}
+.sg-o{background:rgba(245,158,11,0.15)!important;border-color:var(--warn)!important;color:var(--warn)!important;}
+.sg-r{background:rgba(239,68,68,0.15)!important;border-color:var(--err)!important;color:var(--err)!important;}
+.abtn{width:100%;padding:10px 14px;margin-top:7px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:11px;font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;color:var(--ok);cursor:pointer;transition:all 0.18s;display:flex;align-items:center;justify-content:center;gap:7px;}
+.abtn:hover{background:rgba(16,185,129,0.18);}
+.abtn:disabled{opacity:0.5;cursor:not-allowed;}
+.spin{width:14px;height:14px;border:2px solid rgba(16,185,129,0.3);border-top-color:var(--ok);border-radius:50%;animation:spin 0.6s linear infinite;display:none;flex-shrink:0;}
+.ar{background:rgba(10,22,40,0.7);border:1px solid rgba(37,99,235,0.2);border-radius:12px;padding:16px;margin-top:12px;display:none;font-size:13px;color:var(--ts);line-height:1.7;}
+.ar.on{display:block;}
+.ar strong{color:var(--tp);font-weight:600;}
+.rn{font-size:11px;color:var(--tm);margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.05);font-style:italic;}
+.tag{display:inline-block;border-radius:20px;padding:2px 10px;font-size:11px;font-weight:600;margin:2px 3px 2px 0;}
+.tg{background:rgba(16,185,129,0.15);color:var(--ok);}
+.to{background:rgba(245,158,11,0.15);color:var(--warn);}
+.tr2{background:rgba(239,68,68,0.15);color:var(--err);}
+.cw{margin-top:10px;}
+.ct2{background:none;border:none;font-family:'Poppins',sans-serif;font-size:11px;color:var(--tm);cursor:pointer;padding:0;}
+.ct2:hover{color:var(--ts);}
+.cf{display:none;margin-top:7px;}
+.cf.on{display:block;}
+.cf textarea{width:100%;background:rgba(10,22,40,0.6);border:1px solid rgba(37,99,235,0.2);border-radius:9px;padding:9px 12px;font-family:'Poppins',sans-serif;font-size:12px;color:var(--tp);resize:vertical;min-height:56px;outline:none;}
+.cf textarea::placeholder{color:var(--tm);}
+.nr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px;}
+.nl{font-size:11px;color:var(--tm);margin-top:4px;text-align:center;}
+.mbox{background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.2);border-radius:12px;padding:16px;margin-top:12px;display:none;}
+.mbox.on{display:block;}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.05);}
+.mrow:last-child{border-bottom:none;font-weight:600;}
+.ml{color:var(--ts);}.mv{color:var(--tp);}
+.mvg{color:var(--ok)!important;}.mvr{color:var(--err)!important;}.mvo{color:var(--warn)!important;}
+.tip{background:rgba(6,182,212,0.07);border:1px solid rgba(6,182,212,0.2);border-radius:10px;padding:10px 13px;font-size:12px;color:var(--ac2);margin-top:10px;line-height:1.6;}
+.tr-kws{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;}
+.tr-tag{background:rgba(37,99,235,0.15);border:1px solid rgba(37,99,235,0.3);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--bp);font-weight:500;text-decoration:none;display:inline-block;transition:background 0.2s;}
+.tr-tag:hover{background:rgba(37,99,235,0.28);color:#fff;}
+.go-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--bm) 0%,var(--bb) 50%,var(--ac2) 100%);border:none;border-radius:13px;font-family:'Poppins',sans-serif;font-size:15px;font-weight:700;color:#fff;cursor:pointer;transition:all 0.25s;margin-top:5px;}
+.go-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(37,99,235,0.4);}
+.loading{display:none;text-align:center;padding:60px 24px;}
+.loading.on{display:block;}
+.bs2{width:48px;height:48px;border:3px solid rgba(37,99,235,0.2);border-top-color:var(--bb);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 20px;}
+.results{display:none;}
+.results.on{display:block;}
+.sc{background:var(--cb);border:1px solid var(--cbr);border-radius:22px;padding:36px 24px;text-align:center;margin-bottom:14px;backdrop-filter:blur(20px);}
+.sc-lbl{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--tm);margin-bottom:16px;font-weight:600;}
+.sc-ring{position:relative;width:165px;height:165px;margin:0 auto 20px;}
+.sc-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.sc-num{font-size:52px;font-weight:800;line-height:1;}
+.sc-max{font-size:14px;color:var(--tm);}
+.sc-v{font-size:19px;font-weight:700;margin-bottom:5px;}
+.sc-s{font-size:13px;color:var(--ts);}
+.cs{margin-bottom:16px;}
+.cl{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--tm);margin-bottom:9px;}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.ci{background:var(--cb);border:1px solid var(--cbr);border-radius:13px;padding:14px 16px;}
+.ci-top{display:flex;justify-content:space-between;margin-bottom:6px;}
+.ci-name{font-size:11px;font-weight:600;color:var(--ts);text-transform:uppercase;letter-spacing:1px;}
+.ci-pts{font-size:16px;font-weight:700;}
+.bb{height:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;}
+.bf{height:100%;border-radius:2px;transition:width 0.9s ease;}
+.ci-sig{font-size:11px;margin-top:5px;}
+.cc{background:var(--cb);border:1px solid rgba(37,99,235,0.25);border-radius:18px;padding:24px 26px;margin-bottom:14px;backdrop-filter:blur(20px);}
+.cc-lbl{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--bg);margin-bottom:12px;}
+.cc-txt{font-size:14px;color:var(--ts);line-height:1.8;margin-bottom:14px;}
+.vbox{display:inline-block;padding:8px 20px;border-radius:11px;font-size:14px;font-weight:700;}
+.act-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:4px;}
+.act-btn{flex:1;min-width:120px;padding:12px 16px;background:rgba(37,99,235,0.1);border:1px solid rgba(37,99,235,0.3);border-radius:11px;font-family:'Poppins',sans-serif;font-size:13px;font-weight:500;color:var(--bg);cursor:pointer;transition:all 0.2s;text-align:center;}
+.act-btn:hover{background:rgba(37,99,235,0.2);color:#fff;}
+.sv-sec{margin-top:18px;display:none;}
+.sv-sec.on{display:block;}
+.sv-item{background:var(--cb);border:1px solid var(--cbr);border-radius:13px;padding:14px 18px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
+.sv-score{padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700;}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
+@media(max-width:560px){.cg{grid-template-columns:1fr}.nr{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="apiGate" class="wrap" style="padding-top:60px;">
+  <div class="gate">
+    <div class="logo-badge"><div class="logo-dot"></div>Digital Ecom Club</div>
+    <h2>DEC Product Analyzer</h2>
+    <p class="gate-desc">Entre ta clé API Anthropic pour accéder à l'outil. Elle est sauvegardée uniquement sur ton navigateur et n'est jamais partagée.</p>
+    <input class="finput" id="apiIn" type="password" placeholder="sk-ant-api03-..." style="margin-bottom:0;">
+    <button class="mbtn" id="gateBtn" onclick="validateKey()">Accéder à l'outil →</button>
+    <div class="err-msg" id="apiErr">Clé trop courte. Vérifie ta clé API sur console.anthropic.com</div>
+    <p class="note">Obtiens ta clé sur <strong>console.anthropic.com</strong> — Les crédits gratuits (~5$) suffisent pour des centaines d'analyses.</p>
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+<div class="wrap">
+
+  <div class="hdr" style="animation:fadeDown 0.6s ease;">
+    <div class="logo-badge"><div class="logo-dot"></div>Digital Ecom Club</div>
+    <h1>Product Analyzer</h1>
+    <p>Analyse ton produit selon la méthode DEC — score de potentiel instantané.</p>
+  </div>
+
+  <div id="form">
+
+    <div class="card">
+      <div class="ch"><div class="sn">1</div><div><div class="ct">Le produit & le marché</div><div class="cd">Point de départ de l'analyse</div></div></div>
+      <span class="flbl">Nom du produit</span>
+      <input class="finput" id="pname" type="text" placeholder="Ex : gua sha, ceinture chauffante, lampe UV ongles...">
+      <span class="flbl" style="margin-top:14px;">Marché cible</span>
+      <select class="finput" id="mktSel" onchange="onMkt()">
+        <option value="france">🇫🇷 France</option>
+        <option value="usa">🇺🇸 États-Unis</option>
+        <option value="uk">🇬🇧 Royaume-Uni</option>
+        <option value="allemagne">🇩🇪 Allemagne</option>
+        <option value="espagne">🇪🇸 Espagne</option>
+        <option value="italie">🇮🇹 Italie</option>
+        <option value="canada">🇨🇦 Canada</option>
+        <option value="australie">🇦🇺 Australie</option>
+        <option value="bresil">🇧🇷 Brésil</option>
+        <option value="mexique">🇲🇽 Mexique</option>
+        <option value="japon">🇯🇵 Japon</option>
+        <option value="coree">🇰🇷 Corée du Sud</option>
+        <option value="inde">🇮🇳 Inde</option>
+        <option value="pays-bas">🇳🇱 Pays-Bas</option>
+        <option value="belgique">🇧🇪 Belgique</option>
+        <option value="suisse">🇨🇭 Suisse</option>
+        <option value="pologne">🇵🇱 Pologne</option>
+        <option value="portugal">🇵🇹 Portugal</option>
+      </select>
+      <div class="tip" id="mktTip" style="margin-top:10px;">🌍 Marché : <strong>France</strong>. Analyses et mots-clés adaptés (langue : français).</div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="sn">2</div><div><div class="ct">Effet wow & valeur perçue</div><div class="cd">Analyse automatique + prix de vente suggéré</div></div><span class="ba">⚡ Auto</span></div>
+      <button class="abtn" id="wowBtn" onclick="doWow()"><div class="spin" id="wowSpin"></div><span id="wowTxt">Analyser l'effet wow et la valeur perçue</span></button>
+      <div class="ar" id="wowRes"></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="sn">3</div><div><div class="ct">Demande TikTok</div><div class="cd">Estimations auto + analyse manuelle guidée</div></div><span class="bm2">✍️ Manuel</span></div>
+      <div class="guide" id="ttGuide">
+        <strong>Calibrer ton algo :</strong> Compte dédié, cherche <code>#produitviral</code> <code>#tiktokshop</code>, interagis avec du contenu produit 2-3 jours.<br><br>
+        <strong>Analyser :</strong> Tape le produit dans TikTok → <strong>Vidéos</strong> → filtre <strong>"Les plus aimées"</strong>.<br><br>
+        <strong>Adapter au marché :</strong> Si ton marché n'est pas francophone, tape le nom <strong>dans la langue locale</strong>.
+      </div>
+      <button class="abtn" id="ttBtn" onclick="doTT()"><div class="spin" id="ttSpin"></div><span id="ttTxt">Obtenir des estimations pour guider mon analyse</span></button>
+      <div class="ar" id="ttRes"></div>
+      <span class="flbl" style="margin-top:16px;">Vues sur la meilleure vidéo</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'views','r')">📉 Moins de 100k</button><button class="sb" onclick="ss(this,'views','o')">📊 100k – 500k</button><button class="sb" onclick="ss(this,'views','g')">🚀 500k – 1M+</button></div>
+      <span class="flbl">Type de commentaires</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'comments','g')">🛒 "J'en ai besoin"</button><button class="sb" onclick="ss(this,'comments','o')">😐 Mélangé</button><button class="sb" onclick="ss(this,'comments','r')">👀 "Cool" / "Sympa"</button></div>
+      <span class="flbl">Langue des vidéos virales</span>
+      <div class="sg" id="langGrp"><button class="sb" onclick="ss(this,'lang','g')">🌍 Autre langue (FR vierge)</button><button class="sb" onclick="ss(this,'lang','o')">⚠️ Quelques vidéos FR</button><button class="sb" onclick="ss(this,'lang','r')">🔴 Beaucoup de vidéos FR</button></div>
+      <span class="flbl">Date des vidéos virales</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'date','g')">🆕 Moins d'1 mois</button><button class="sb" onclick="ss(this,'date','o')">📅 1 à 6 mois</button><button class="sb" onclick="ss(this,'date','r')">🕰️ Plus d'1 an</button></div>
+      <span class="flbl">Concurrence TikTok sur ton marché</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'competition','g')">🟢 Aucun / Très peu</button><button class="sb" onclick="ss(this,'competition','o')">🟡 Quelques concurrents</button><button class="sb" onclick="ss(this,'competition','r')">🔴 Marché saturé</button></div>
+      <span class="flbl">Qualité des créatives concurrentes</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'creatives','g')">💎 Faibles (je peux mieux)</button><button class="sb" onclick="ss(this,'creatives','o')">⚖️ Correctes</button><button class="sb" onclick="ss(this,'creatives','r')">🔥 Excellentes</button></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="sn">4</div><div><div class="ct">Google Trends</div><div class="cd">Mots-clés générés automatiquement</div></div><span class="bs">⚡ Semi-auto</span></div>
+      <div class="guide" id="trGuide"><strong>Lire les courbes :</strong> Croissante = ✅ — Stable = ✅ — Décroissante = ❌<br><br><strong>Comparer :</strong> Change la zone dans Google Trends. Si les USA sont au-dessus de ton marché, tu as une fenêtre d'opportunité de 6-12 mois.</div>
+      <div style="background:rgba(10,22,40,0.6);border:1px solid rgba(37,99,235,0.15);border-radius:12px;padding:16px;">
+        <button class="abtn" id="trBtn" onclick="doTrends()"><div class="spin" id="trSpin"></div><span id="trTxt">Générer les mots-clés Google Trends</span></button>
+        <div class="tr-kws" id="trKws"></div>
+        <p id="trTip" style="font-size:11px;color:var(--tm);margin-top:9px;font-style:italic;display:none;">💡 Cherche le problème résolu plutôt que le nom exact — résultats plus parlants.</p>
+      </div>
+      <span class="flbl" style="margin-top:16px;">Résultat Google Trends</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'trends','g')">📈 Croissante ou stable</button><button class="sb" onclick="ss(this,'trends','o')">➡️ Plate / peu de données</button><button class="sb" onclick="ss(this,'trends','r')">📉 Décroissante</button></div>
+      <span class="flbl">USA vs marché cible</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'usa_vs_fr','g')">🇺🇸 USA bien au-dessus</button><button class="sb" onclick="ss(this,'usa_vs_fr','o')">⚖️ Similaire</button><button class="sb" onclick="ss(this,'usa_vs_fr','r')">Marché cible au même niveau</button></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="sn">5</div><div><div class="ct">Avis Amazon / Marketplaces</div><div class="cd">Validation de la demande — 2 minutes</div></div><span class="bm2">✍️ Manuel</span></div>
+      <div class="guide" id="amzGuide"><strong>Sur amazon.fr :</strong> Tape le nom → nombre d'avis et note. Plus de 200 avis à 4+ étoiles = demande prouvée.<br><br><strong>Astuce :</strong> Lis les avis <strong>3 étoiles</strong> — les clients décrivent ce qui manque. C'est ton angle marketing.</div>
+      <span class="flbl">Nombre d'avis sur Amazon</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'amazon','g')">⭐ 200+ avis positifs</button><button class="sb" onclick="ss(this,'amazon','o')">📦 Quelques avis</button><button class="sb" onclick="ss(this,'amazon','r')">❓ Introuvable / Aucun</button></div>
+      <span class="flbl">Qualité globale des avis</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'reviews','g')">😍 Très positifs (4+ étoiles)</button><button class="sb" onclick="ss(this,'reviews','o')">😐 Mitigés</button><button class="sb" onclick="ss(this,'reviews','r')">😡 Mauvais</button></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="sn">6</div><div><div class="ct">Concurrence web</div><div class="cd">Analyse mondiale + marché ciblé automatiquement</div></div><span class="ba">⚡ Auto</span></div>
+      <button class="abtn" id="compBtn" onclick="doComp()"><div class="spin" id="compSpin"></div><span id="compTxt">Analyser la concurrence web automatiquement</span></button>
+      <div class="ar" id="compRes"></div>
+      <div class="cw" id="compCW" style="display:none;"><button class="ct2" onclick="tog('compCF')">✏️ Compléter ou corriger cette analyse</button><div class="cf" id="compCF"><textarea placeholder="Ex : j'ai vu 3 boutiques françaises sur TikTok avec des créatives faibles..."></textarea></div></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="sn">7</div><div><div class="ct">Réglementation</div><div class="cd">Vérification automatique selon le marché cible</div></div><span class="ba">⚡ Auto</span></div>
+      <button class="abtn" id="regBtn" onclick="doReg()"><div class="spin" id="regSpin"></div><span id="regTxt">Vérifier la réglementation</span></button>
+      <div class="ar" id="regRes"></div>
+      <div class="cw" id="regCW" style="display:none;"><button class="ct2" onclick="tog('regCF')">✏️ Compléter ou corriger cette analyse</button><div class="cf" id="regCF"><textarea placeholder="Ex : j'ai vérifié sur le site officiel, ce produit nécessite une certification CE..."></textarea></div></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="sn">8</div><div><div class="ct">Fournisseur & marge</div><div class="cd">Prix fournisseur manuel → marge calculée auto</div></div><span class="bs">⚡ Semi-auto</span></div>
+      <div class="guide"><strong>Trouver le prix fournisseur :</strong> Va sur <strong>aliexpress.com</strong> ou <strong>alibaba.com</strong> → tape le nom en anglais → filtre par <strong>"Orders"</strong>.<br><br><strong>Astuce :</strong> Contacte 2-3 fournisseurs, négocie et vérifie les certifications nécessaires.</div>
+      <span class="flbl">Disponibilité fournisseur</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'supplier','g')">✅ Facile à trouver</button><button class="sb" onclick="ss(this,'supplier','o')">⚠️ Trouvé mais limité</button><button class="sb" onclick="ss(this,'supplier','r')">❌ Difficile / Introuvable</button></div>
+      <span class="flbl">Calculateur de marge</span>
+      <div class="nr">
+        <div><input type="number" class="finput" id="cost" placeholder="Prix fournisseur (€)" min="0" step="0.01" oninput="calcM()"><div class="nl">Coût produit</div></div>
+        <div><input type="number" class="finput" id="ship" placeholder="Livraison (€)" min="0" step="0.01" oninput="calcM()"><div class="nl">Frais logistique</div></div>
+      </div>
+      <div class="mbox" id="mbox"></div>
+      <div class="tip">💡 Objectif DEC : multiplicateur x3 à x4 minimum. En dessous, la marge pub absorbe ton profit.</div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="sn">9</div><div><div class="ct">Potentiel long terme</div><div class="cd">Réachat et écosystème produit</div></div></div>
+      <span class="flbl">Potentiel de réachat</span>
+      <div class="sg"><button class="sb" onclick="ss(this,'reorder','g')">🔄 Consommable / Upsell</button><button class="sb" onclick="ss(this,'reorder','o')">🔁 Réachat possible</button><button class="sb" onclick="ss(this,'reorder','r')">1️⃣ Achat unique</button></div>
+      <span class="flbl">Notes libres (optionnel)</span>
+      <textarea class="finput" id="notes" placeholder="Tes observations, doutes, points forts..."></textarea>
+    </div>
+
+    <button class="go-btn" onclick="runAnalysis()">⚡ Générer le score et l'analyse finale</button>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="bs2"></div>
+    <p style="color:var(--ts);font-size:15px;font-weight:300;">Analyse en cours...</p>
+    <small style="color:var(--tm);font-size:13px;margin-top:7px;display:block;" id="lstep">Compilation des signaux...</small>
+  </div>
+
+  <div class="results" id="results">
+    <div class="sc">
+      <div class="sc-lbl">Score de potentiel DEC</div>
+      <div class="sc-ring">
+        <svg width="165" height="165" style="transform:rotate(-90deg);">
+          <circle cx="82" cy="82" r="68" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="12"/>
+          <circle id="arc" cx="82" cy="82" r="68" fill="none" stroke="#2563eb" stroke-width="12" stroke-linecap="round" stroke-dasharray="427.26" stroke-dashoffset="427.26" style="transition:stroke-dashoffset 1.2s ease,stroke 0.5s ease;"/>
+        </svg>
+        <div class="sc-in"><div class="sc-num" id="scN">0</div><div class="sc-max">/100</div></div>
+      </div>
+      <div class="sc-v" id="scV"></div>
+      <div class="sc-s" id="scS"></div>
+    </div>
+    <div id="critSec"></div>
+    <div class="cc">
+      <div class="cc-lbl">📋 Récapitulatif expert</div>
+      <div class="cc-txt" id="ccTxt"></div>
+      <div class="vbox" id="vbox"></div>
+    </div>
+    <div class="act-row">
+      <button class="act-btn" onclick="saveA()">💾 Sauvegarder</button>
+      <button class="act-btn" onclick="resetAll()">🔄 Nouveau produit</button>
+      <button class="act-btn" onclick="togSaved()">📁 Mes analyses</button>
+      <button class="act-btn" onclick="chgKey()">🔑 Changer clé API</button>
+    </div>
+    <div class="sv-sec" id="svSec"></div>
+  </div>
+</div>
+</div>
+
+<script>
+var W={wow:8,filmable:6,perceived:7,views:10,comments:12,lang:8,date:5,competition:8,creatives:5,trends:6,usa_vs_fr:5,amazon:4,reviews:4,margin:9,supplier:3,regulation:10,reorder:4};
+var CL={wow:"Effet Wow",filmable:"Filmabilité",perceived:"Valeur perçue",views:"Vues TikTok",comments:"Commentaires",lang:"Marché vierge",date:"Fraîcheur",competition:"Concurrence TikTok",creatives:"Créatives",trends:"Google Trends",usa_vs_fr:"Avance USA",amazon:"Avis Amazon",reviews:"Qualité avis",margin:"Marge",supplier:"Fournisseur",regulation:"Réglementation",reorder:"Réachat"};
+var CG=[{l:"⚡ Potentiel produit",k:["wow","filmable","perceived"]},{l:"📱 Signal TikTok",k:["views","comments","lang","date","competition","creatives"]},{l:"📊 Tendance",k:["trends","usa_vs_fr"]},{l:"🛒 Marché",k:["amazon","reviews"]},{l:"💰 Business",k:["margin","supplier","regulation","reorder"]}];
+var SV={g:1,o:0.5,r:0};
+var MKTS={france:{n:"France",l:"français",g:"FR",a:"amazon.fr"},usa:{n:"États-Unis",l:"anglais",g:"US",a:"amazon.com"},uk:{n:"Royaume-Uni",l:"anglais",g:"GB",a:"amazon.co.uk"},allemagne:{n:"Allemagne",l:"allemand",g:"DE",a:"amazon.de"},espagne:{n:"Espagne",l:"espagnol",g:"ES",a:"amazon.es"},italie:{n:"Italie",l:"italien",g:"IT",a:"amazon.it"},canada:{n:"Canada",l:"anglais/français",g:"CA",a:"amazon.ca"},australie:{n:"Australie",l:"anglais",g:"AU",a:"amazon.com.au"},bresil:{n:"Brésil",l:"portugais",g:"BR",a:"amazon.com.br"},mexique:{n:"Mexique",l:"espagnol",g:"MX",a:"amazon.com.mx"},japon:{n:"Japon",l:"japonais",g:"JP",a:"amazon.co.jp"},coree:{n:"Corée du Sud",l:"coréen",g:"KR",a:"coupang.com"},inde:{n:"Inde",l:"anglais/hindi",g:"IN",a:"amazon.in"},"pays-bas":{n:"Pays-Bas",l:"néerlandais",g:"NL",a:"amazon.nl"},belgique:{n:"Belgique",l:"français/néerlandais",g:"BE",a:"amazon.com.be"},suisse:{n:"Suisse",l:"français/allemand",g:"CH",a:"amazon.de"},pologne:{n:"Pologne",l:"polonais",g:"PL",a:"amazon.pl"},portugal:{n:"Portugal",l:"portugais",g:"PT",a:"amazon.es"}};
+var sigs={},mktKey="france",wowD=null,apiKey="",saved=[];
+try{saved=JSON.parse(localStorage.getItem("dec_sv")||"[]");}catch(e){}
+(function(){try{var k=localStorage.getItem("dec_key");if(k&&k.length>10){apiKey=k;showApp();}}catch(e){}})();
+
+function gm(){return MKTS[mktKey]||MKTS.france;}
+
+function validateKey(){
+  var k=document.getElementById("apiIn").value.trim();
+  if(!k||k.length<10){
+    var e=document.getElementById("apiErr");
+    e.textContent="Clé invalide ou trop courte. Vérifie sur console.anthropic.com";
+    e.style.display="block";
+    return;
+  }
+  document.getElementById("apiErr").style.display="none";
+  apiKey=k;
+  try{localStorage.setItem("dec_key",k);}catch(e){}
+  showApp();
+}
+
+document.getElementById("apiIn").addEventListener("keypress",function(e){if(e.key==="Enter")validateKey();});
+
+function showApp(){
+  document.getElementById("apiGate").style.display="none";
+  document.getElementById("app").style.display="block";
+}
+
+function chgKey(){
+  apiKey="";
+  try{localStorage.removeItem("dec_key");}catch(e){}
+  document.getElementById("app").style.display="none";
+  document.getElementById("apiGate").style.display="block";
+  document.getElementById("apiIn").value="";
+}
+
+function onMkt(){
+  mktKey=document.getElementById("mktSel").value;
+  var m=gm();
+  document.getElementById("mktTip").innerHTML="🌍 Marché : <strong>"+m.n+"</strong>. Analyses et mots-clés adaptés (langue : "+m.l+").";
+  document.getElementById("amzGuide").innerHTML="<strong>Sur "+m.a+" :</strong> Tape le nom du produit <strong>en "+m.l+"</strong> → nombre d'avis et note. Plus de 200 avis à 4+ étoiles = demande prouvée.<br><br><strong>Astuce :</strong> Lis les avis <strong>3 étoiles</strong> — les clients décrivent ce qui manque. C'est ton angle marketing.";
+  document.getElementById("ttGuide").innerHTML="<strong>Calibrer ton algo :</strong> Compte dédié, cherche <code>#produitviral</code> <code>#tiktokshop</code>, interagis avec du contenu produit 2-3 jours.<br><br><strong>Analyser :</strong> Tape le nom du produit <strong>en "+m.l+"</strong> dans TikTok → <strong>Vidéos</strong> → filtre <strong>\"Les plus aimées\"</strong>.<br><br><strong>Pour le marché "+m.n+" :</strong> Cherche en <strong>"+m.l+"</strong> pour trouver les vrais concurrents locaux.";
+  document.getElementById("langGrp").innerHTML="<button class='sb' onclick=\"ss(this,'lang','g')\">🌍 Autre langue (marché "+m.n+" vierge)</button><button class='sb' onclick=\"ss(this,'lang','o')\">⚠️ Quelques vidéos en "+m.l+"</button><button class='sb' onclick=\"ss(this,'lang','r')\">🔴 Beaucoup de vidéos en "+m.l+"</button>";
+  document.getElementById("trGuide").innerHTML="<strong>Lire les courbes :</strong> Croissante = ✅ — Stable = ✅ — Décroissante = ❌<br><br><strong>Pour le marché "+m.n+" :</strong> Sélectionne <strong>"+m.n+"</strong> dans Google Trends. Compare ensuite avec les <strong>États-Unis</strong> pour évaluer ton avance.";
+}
+
+function ss(btn,key,col){
+  var grp=btn.closest(".sg");
+  if(grp)grp.querySelectorAll(".sb").forEach(function(b){b.className="sb";});
+  btn.className="sb sg-"+col;
+  sigs[key]=col;
+}
+
+function tog(id){document.getElementById(id).classList.toggle("on");}
+
+function sl(b,s,t,on,txt){
+  var btn=document.getElementById(b);if(btn)btn.disabled=on;
+  var sp=document.getElementById(s);if(sp)sp.style.display=on?"flex":"none";
+  if(txt){var te=document.getElementById(t);if(te)te.textContent=txt;}
+}
+
+function apiCall(prompt,search){
+  var body={model:"claude-sonnet-4-20250514",max_tokens:1200,messages:[{role:"user",content:prompt}]};
+  if(search)body.tools=[{type:"web_search_20250305",name:"web_search"}];
+  return fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify(body)
+  }).then(function(r){
+    if(!r.ok)return r.text().then(function(t){throw new Error("Erreur API "+r.status+". Vérifie ta clé.");});
+    return r.json();
+  });
+}
+
+function pj(d){
+  for(var i=0;i<(d.content||[]).length;i++){
+    var b=d.content[i];
+    if(b.type==="text"){try{var c=b.text.trim().replace(/```json|```/g,"").trim();var ix=c.indexOf("{");if(ix>=0)return JSON.parse(c.slice(ix));}catch(e){}}
+  }return null;
+}
+function pt(d){return(d.content||[]).filter(function(b){return b.type==="text";}).map(function(b){return b.text;}).join("");}
+function tc(c){return(c==="green"||c==="g")?"tg":(c==="orange"||c==="o")?"to":"tr2";}
+function cv(c){return(c==="g")?"var(--ok)":(c==="o")?"var(--warn)":"var(--err)";}
+
+function doWow(){
+  var p=document.getElementById("pname").value.trim();
+  if(!p){alert("Entre d'abord le nom du produit !");return;}
+  var m=gm();
+  sl("wowBtn","wowSpin","wowTxt",true,"Analyse en cours...");
+  apiCall('Expert e-commerce TikTok. Produit:"'+p+'" marché:'+m.n+' langue:'+m.l+'.\nRéponds UNIQUEMENT en JSON valide sans texte avant ou après:\n{"wow_score":"green","wow_label":"Effet Wow fort","perceived_score":"green","perceived_label":"Très haute","filmable_score":"green","prix_vente_min":29,"prix_vente_max":59,"explication":"2 phrases max en français","angle_viral":"1 phrase en français"}\nRemplace par ton analyse. Scores=green|orange|red')
+  .then(function(d){
+    var j=pj(d);
+    if(!j)throw new Error("Réponse JSON invalide");
+    wowD=j;
+    var ws=j.wow_score==="green"?"g":j.wow_score==="orange"?"o":"r";
+    var ps=j.perceived_score==="green"?"g":j.perceived_score==="orange"?"o":"r";
+    var fs=j.filmable_score==="green"?"g":j.filmable_score==="orange"?"o":"r";
+    sigs.wow=ws;sigs.filmable=fs;sigs.perceived=ps;
+    document.getElementById("wowRes").innerHTML='<span class="tag '+tc(ws)+'">'+j.wow_label+'</span> <span class="tag '+tc(ps)+'">Valeur perçue : '+j.perceived_label+'</span> <span class="tag '+tc(fs)+'">Filmabilité : '+(fs==="g"?"Forte":fs==="o"?"Moyenne":"Faible")+'</span><br><br>'+j.explication+'<br><br><strong>💡 Angle TikTok :</strong> '+j.angle_viral+'<br><br><strong>💰 Prix suggéré :</strong> <span class="tag tg">'+j.prix_vente_min+'€ – '+j.prix_vente_max+'€</span>';
+    document.getElementById("wowRes").classList.add("on");
+    calcM();
+  }).catch(function(e){
+    document.getElementById("wowRes").innerHTML="Erreur : "+e.message;
+    document.getElementById("wowRes").classList.add("on");
+  }).finally(function(){sl("wowBtn","wowSpin","wowTxt",false,"✅ Analysé — Relancer");});
+}
+
+function doTT(){
+  var p=document.getElementById("pname").value.trim();
+  if(!p){alert("Entre d'abord le nom du produit !");return;}
+  var m=gm();
+  sl("ttBtn","ttSpin","ttTxt",true,"Estimation en cours...");
+  apiCall('Expert e-commerce TikTok. Pour "'+p+'" sur le marché '+m.n+', donne en 4-5 phrases courtes en français :\n- Potentiel viral TikTok estimé\n- Type de commentaires attendus\n- Marché '+m.n+' probablement vierge ou concurrentiel ?\n- Ce que l\'utilisateur doit chercher en priorité\nCommence par "Sur TikTok, pour ce produit..."')
+  .then(function(d){
+    document.getElementById("ttRes").innerHTML='<strong>Estimations pour guider ton analyse :</strong><br><br>'+pt(d)+'<div class="rn">💡 Ces estimations sont indicatives — confirme en scrollant réellement sur TikTok.</div>';
+    document.getElementById("ttRes").classList.add("on");
+  }).catch(function(e){
+    document.getElementById("ttRes").innerHTML="Erreur : "+e.message;
+    document.getElementById("ttRes").classList.add("on");
+  }).finally(function(){sl("ttBtn","ttSpin","ttTxt",false,"✅ Estimations générées — Relancer");});
+}
+
+function doTrends(){
+  var p=document.getElementById("pname").value.trim();
+  if(!p){alert("Entre d'abord le nom du produit !");return;}
+  var m=gm();
+  sl("trBtn","trSpin","trTxt",true,"Génération en cours...");
+  apiCall('Produit e-commerce "'+p+'" marché '+m.n+' langue '+m.l+'. Génère 8 mots-clés Google Trends en '+m.l+'. Inclus : nom traduit, synonymes, problème résolu, termes larges. JSON uniquement : {"keywords":["mot1","mot2","mot3","mot4","mot5","mot6","mot7","mot8"]}')
+  .then(function(d){
+    var j=pj(d);
+    if(j&&j.keywords){
+      var c=document.getElementById("trKws");c.innerHTML="";
+      j.keywords.forEach(function(kw){var a=document.createElement("a");a.className="tr-tag";a.textContent=kw;a.href="https://trends.google.fr/trends/explore?q="+encodeURIComponent(kw)+"&geo="+m.g;a.target="_blank";c.appendChild(a);});
+      document.getElementById("trTip").style.display="block";
+    }
+  }).catch(function(e){
+    document.getElementById("trKws").innerHTML='<span style="color:var(--err);font-size:12px;">Erreur : '+e.message+'</span>';
+  }).finally(function(){sl("trBtn","trSpin","trTxt",false,"✅ Générés — Relancer");});
+}
+
+function doComp(){
+  var p=document.getElementById("pname").value.trim();
+  if(!p){alert("Entre d'abord le nom du produit !");return;}
+  var m=gm();
+  sl("compBtn","compSpin","compTxt",true,"Recherche web en cours...");
+  apiCall('Expert e-commerce. Analyse la concurrence pour "'+p+'" en 2025.\n1. Concurrence mondiale : ce produit est-il déjà vendu massivement ?\n2. Concurrence sur le marché '+m.n+' : le marché local est-il prenable ?\nJSON strict : {"global_level":"green","global_label":"Faible","local_level":"green","local_label":"Faible","global_summary":"2 phrases","local_summary":"2 phrases sur '+m.n+'","opportunity":"1 phrase"}. Niveaux=green|orange|red',true)
+  .then(function(d){
+    var j=pj(d);
+    if(!j)throw new Error("Réponse invalide");
+    var gl=j.global_level==="green"?"g":j.global_level==="orange"?"o":"r";
+    var ll=j.local_level==="green"?"g":j.local_level==="orange"?"o":"r";
+    document.getElementById("compRes").innerHTML='<strong>Concurrence mondiale :</strong> <span class="tag '+tc(gl)+'">'+j.global_label+'</span><br>'+j.global_summary+'<br><br><strong>Marché '+m.n+' :</strong> <span class="tag '+tc(ll)+'">'+j.local_label+'</span><br>'+j.local_summary+'<br><br><strong>💡 Opportunité :</strong> '+j.opportunity+'<div class="rn">💡 Résultats basés sur une recherche web — précis dans l\'ensemble. Un coup d\'œil rapide sur TikTok confirmera.</div>';
+    document.getElementById("compRes").classList.add("on");
+    document.getElementById("compCW").style.display="block";
+  }).catch(function(e){
+    document.getElementById("compRes").innerHTML="Erreur : "+e.message;
+    document.getElementById("compRes").classList.add("on");
+  }).finally(function(){sl("compBtn","compSpin","compTxt",false,"✅ Analysée — Relancer");});
+}
+
+function doReg(){
+  var p=document.getElementById("pname").value.trim();
+  if(!p){alert("Entre d'abord le nom du produit !");return;}
+  var m=gm();
+  sl("regBtn","regSpin","regTxt",true,"Vérification en cours...");
+  apiCall('Expert juridique e-commerce. Réglementation pour vendre "'+p+'" sur le marché '+m.n+' en 2024-2025. Restrictions légales, certifications, interdictions. JSON strict : {"regulation_level":"green","regulation_label":"Aucune restriction","summary":"2-3 phrases précises en français","action":"Que faire concrètement ?"}. regulation_level=green|orange|red',true)
+  .then(function(d){
+    var j=pj(d);
+    if(!j)throw new Error("Réponse invalide");
+    var rl=j.regulation_level==="green"?"g":j.regulation_level==="orange"?"o":"r";
+    sigs.regulation=rl;
+    document.getElementById("regRes").innerHTML='<span class="tag '+tc(rl)+'">'+j.regulation_label+'</span><br><br>'+j.summary+'<br><br><strong>✅ Action :</strong> '+j.action+'<div class="rn">💡 Vérification fiable pour les grandes restrictions légales. En cas de doute, consulte un juriste ou les sites officiels de '+m.n+'.</div>';
+    document.getElementById("regRes").classList.add("on");
+    document.getElementById("regCW").style.display="block";
+  }).catch(function(e){
+    document.getElementById("regRes").innerHTML="Erreur : "+e.message;
+    document.getElementById("regRes").classList.add("on");
+  }).finally(function(){sl("regBtn","regSpin","regTxt",false,"✅ Vérifiée — Relancer");});
+}
+
+function calcM(){
+  var c=parseFloat(document.getElementById("cost").value)||0;
+  var s=parseFloat(document.getElementById("ship").value)||0;
+  if(c===0)return;
+  var tot=c+s,rec=tot*3.5,prem=tot*5,mgn=rec-tot,rat=rec/tot;
+  var mok=rat>=3;sigs.margin=mok?"g":"r";
+  var rows='<div class="mrow"><span class="ml">Coût total</span><span class="mv">'+tot.toFixed(2)+' €</span></div>';
+  rows+='<div class="mrow"><span class="ml">Prix conseillé x3.5</span><span class="mv">'+rec.toFixed(2)+' €</span></div>';
+  rows+='<div class="mrow"><span class="ml">Prix premium x5</span><span class="mv">'+prem.toFixed(2)+' €</span></div>';
+  rows+='<div class="mrow"><span class="ml">Marge brute</span><span class="mv '+(mgn>=25?"mvg":mgn>=15?"mvo":"mvr")+'">'+mgn.toFixed(2)+' €</span></div>';
+  rows+='<div class="mrow"><span class="ml">Objectif x3-x4</span><span class="mv '+(mok?"mvg":"mvr")+'">'+(mok?"✅ Oui ("+rat.toFixed(1)+"x)":"❌ Non ("+rat.toFixed(1)+"x)")+'</span></div>';
+  if(wowD){var ok=rec>=wowD.prix_vente_min&&rec<=wowD.prix_vente_max*1.3;rows+='<div class="mrow"><span class="ml">Cohérent valeur perçue</span><span class="mv '+(ok?"mvg":rec<wowD.prix_vente_min?"mvo":"mvr")+'">'+(ok?"✅ Oui ("+rec.toFixed(0)+"€)":rec<wowD.prix_vente_min?"⬆️ Min "+wowD.prix_vente_min+"€":"⚠️ Prix élevé")+'</span></div>';}
+  document.getElementById("mbox").innerHTML=rows;
+  document.getElementById("mbox").classList.add("on");
+}
+
+function calcScore(){
+  var tot=0,max=0,det={};
+  Object.keys(W).forEach(function(k){
+    var w=W[k];max+=w;var s=sigs[k],v=s?SV[s]:0.5,pts=Math.round(v*w);
+    tot+=pts;det[k]={score:pts,max:w,sig:s||"o"};
+  });
+  if(sigs.regulation==="r")tot=Math.min(tot,Math.round(max*0.2));
+  if(sigs.margin==="r")tot=Math.min(tot,Math.round(max*0.45));
+  return{score:Math.round((tot/max)*100),det:det};
+}
+
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);})}
+
+async function runAnalysis(){
+  var p=document.getElementById("pname").value.trim();
+  if(!p){alert("Entre le nom du produit !");return;}
+  document.getElementById("form").style.display="none";
+  document.getElementById("loading").classList.add("on");
+  var steps=["Compilation des signaux...","Calcul du score...","Rédaction du récapitulatif...","Finalisation..."];
+  var si=0;var el=document.getElementById("lstep");el.textContent=steps[0];
+  var iv=setInterval(function(){if(si<steps.length-1)el.textContent=steps[++si];},1000);
+  var res=calcScore();var score=res.score,det=res.det;var m=gm();
+  var sum=Object.keys(CL).map(function(k){return k+":"+(sigs[k]||"?");}).join(",");
+  var cC=((document.querySelector("#compCF textarea")||{}).value||"");
+  var rC=((document.querySelector("#regCF textarea")||{}).value||"");
+  var ext=(cC?"Corrections concurrence: "+cC+". ":"")+(rC?"Corrections réglementation: "+rC:"");
+  apiCall('Tu es expert e-commerce méthode Digital Ecom Club. Produit:"'+p+'" Score:'+score+'/100 Marché:'+m.n+' Signaux:'+sum+(ext?' Info:'+ext:'')+'. Ecris 3-4 phrases en français simples sur ce produit. Sois direct et honnête. A la fin de ta réponse, ecris sur une nouvelle ligne le mot GO si le score est superieur a 65, NOGO si inferieur a 35, ou PRUDENT sinon.')
+  .then(function(d){
+    var raw=pt(d)||"";
+    var verdict="PRUDENT";
+    var lines=raw.trim().split("\n");
+    var lastLine=lines[lines.length-1].trim().toUpperCase();
+    if(lastLine==="GO"||lastLine.includes("VERDICT_GO"))verdict="GO";
+    else if(lastLine==="NOGO"||lastLine.includes("VERDICT_NOGO")||lastLine==="NO GO")verdict="NOGO";
+    else if(score>=65)verdict="GO";
+    else if(score<35)verdict="NOGO";
+    var txt=raw.replace(/\n?(VERDICT_GO|VERDICT_NOGO|VERDICT_PRUDENT|^GO$|^NOGO$|^NO GO$|^PRUDENT$)/gim,"").trim();
+    if(!txt){txt="Score de "+score+"/100 sur le marché "+m.n+". Vérifie les critères en rouge avant de te lancer.";}
+    clearInterval(iv);showResults(score,det,txt,verdict,p,m);
+  }).catch(function(e){
+    clearInterval(iv);
+    var verdict=score>=65?"GO":score<35?"NOGO":"PRUDENT";
+    showResults(score,det,"Score de "+score+"/100 sur le marché "+m.n+". Erreur lors de la génération du récapitulatif ("+e.message+"). Le score reflète ton analyse.","PRUDENT",p,m);
+  });
+}
+
+function showResults(score,det,txt,verdict,p,m){
+  document.getElementById("loading").classList.remove("on");
+  document.getElementById("results").classList.add("on");
+  var arcLen=2*Math.PI*68;
+  var arc=document.getElementById("arc");
+  var sc=score>=75?"#10b981":score>=55?"#f59e0b":score>=35?"#f97316":"#ef4444";
+  arc.style.stroke=sc;
+  setTimeout(function(){arc.style.strokeDashoffset=arcLen*(1-score/100);},100);
+  document.getElementById("scN").textContent=score;
+  document.getElementById("scN").style.color=sc;
+  var vt=score>=75?"🚀 Produit à fort potentiel":score>=55?"⚠️ Potentiel modéré":score>=35?"🤔 Signal faible — Risqué":"❌ No Go — Passe au suivant";
+  document.getElementById("scV").textContent=vt;document.getElementById("scV").style.color=sc;
+  document.getElementById("scS").textContent=p+" — "+m.n;
+  var cs=document.getElementById("critSec");cs.innerHTML="";
+  CG.forEach(function(g){
+    var sec=document.createElement("div");sec.className="cs";
+    var lbl=document.createElement("div");lbl.className="cl";lbl.textContent=g.l;
+    var grid=document.createElement("div");grid.className="cg";
+    sec.appendChild(lbl);sec.appendChild(grid);cs.appendChild(sec);
+    g.k.forEach(function(key){
+      var d=det[key];if(!d)return;
+      var pct=Math.round((d.score/d.max)*100);var c=cv(d.sig);
+      var si=d.sig==="g"?"✅ Bon signal":d.sig==="o"?"⚠️ Moyen":"❌ Faible";
+      var item=document.createElement("div");item.className="ci";
+      item.innerHTML='<div class="ci-top"><div class="ci-name">'+CL[key]+'</div><div class="ci-pts" style="color:'+c+'">'+d.score+'/'+d.max+'</div></div><div class="bb"><div class="bf" style="width:0%;background:'+c+'" data-w="'+pct+'"></div></div><div class="ci-sig" style="color:'+c+'">'+si+'</div>';
+      grid.appendChild(item);
+    });
+  });
+  setTimeout(function(){document.querySelectorAll(".bf").forEach(function(el){el.style.width=el.dataset.w+"%";});},150);
+  document.getElementById("ccTxt").textContent=txt;
+  var vbox=document.getElementById("vbox");
+  var vi=verdict==="GO"?"✅ GO":verdict==="NOGO"?"❌ NO GO":"⚠️ À tester prudemment";
+  vbox.textContent="Verdict : "+vi;
+  var vc=verdict==="GO"?"16,185,129":verdict==="NOGO"?"239,68,68":"245,158,11";
+  vbox.style.background="rgba("+vc+",0.15)";vbox.style.color="rgb("+vc+")";vbox.style.border="1px solid rgba("+vc+",0.4)";
+  window._cur={product:p,score:score,market:m.n,date:new Date().toLocaleDateString("fr-FR")};
+}
+
+function saveA(){
+  if(!window._cur)return;
+  saved.unshift(window._cur);if(saved.length>20)saved.pop();
+  try{localStorage.setItem("dec_sv",JSON.stringify(saved));}catch(e){}
+  alert("✅ Analyse sauvegardée !");
+}
+
+function renderSaved(){
+  var sec=document.getElementById("svSec");sec.innerHTML="";
+  if(!saved.length){sec.innerHTML="<p style='color:var(--tm);font-size:14px;padding:10px 0;'>Aucune analyse sauvegardée.</p>";return;}
+  saved.forEach(function(a){
+    var c=a.score>=75?"#10b981":a.score>=55?"#f59e0b":a.score>=35?"#f97316":"#ef4444";
+    var d=document.createElement("div");d.className="sv-item";
+    d.innerHTML='<div><div style="font-size:14px;font-weight:500;">'+a.product+'</div><div style="font-size:12px;color:var(--tm);margin-top:2px;">'+a.market+' — '+a.date+'</div></div><div class="sv-score" style="background:'+c+'22;color:'+c+';border:1px solid '+c+'44">'+a.score+'/100</div>';
+    sec.appendChild(d);
+  });
+}
+
+function togSaved(){var s=document.getElementById("svSec");renderSaved();s.classList.toggle("on");}
+
+function resetAll(){
+  document.getElementById("form").style.display="block";
+  document.getElementById("results").classList.remove("on");
+  ["pname","cost","ship","notes"].forEach(function(id){var el=document.getElementById(id);if(el)el.value="";});
+  document.getElementById("mbox").classList.remove("on");
+  ["wowRes","ttRes","compRes","regRes"].forEach(function(id){var el=document.getElementById(id);if(el){el.classList.remove("on");el.innerHTML="";}});
+  ["compCW","regCW"].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display="none";});
+  ["compCF","regCF"].forEach(function(id){var el=document.getElementById(id);if(el){el.classList.remove("on");var ta=el.querySelector("textarea");if(ta)ta.value="";}});
+  document.getElementById("trKws").innerHTML="";
+  document.getElementById("trTip").style.display="none";
+  document.querySelectorAll(".sb").forEach(function(b){b.className="sb";});
+  Object.keys(sigs).forEach(function(k){delete sigs[k];});
+  wowD=null;window._cur=null;
+  [["wowBtn","wowTxt","Analyser l'effet wow et la valeur perçue","wowSpin"],
+   ["ttBtn","ttTxt","Obtenir des estimations pour guider mon analyse","ttSpin"],
+   ["trBtn","trTxt","Générer les mots-clés Google Trends","trSpin"],
+   ["compBtn","compTxt","Analyser la concurrence web automatiquement","compSpin"],
+   ["regBtn","regTxt","Vérifier la réglementation","regSpin"]
+  ].forEach(function(arr){
+    var b=document.getElementById(arr[0]);if(b)b.disabled=false;
+    var t=document.getElementById(arr[1]);if(t)t.textContent=arr[2];
+    var s=document.getElementById(arr[3]);if(s)s.style.display="none";
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+</script>
+</body>
+</html>
